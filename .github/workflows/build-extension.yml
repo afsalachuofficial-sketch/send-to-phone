@@ -1,0 +1,29 @@
+name: Package browser extension
+
+on:
+  push:
+    branches: [main]
+    paths: ["extension/**", ".github/workflows/build-extension.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip the extension
+        run: |
+          mkdir -p out/send-to-phone-extension
+          cp -r extension/. out/send-to-phone-extension/
+          (cd out && zip -r ../send-to-phone-extension.zip send-to-phone-extension)
+      - name: Publish as the latest download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete extension-latest --yes --cleanup-tag || true
+          gh release create extension-latest send-to-phone-extension.zip \
+            --title "Send to Phone browser extension (latest)" \
+            --notes "Chrome / Brave extension. Download the zip, unzip it, then load the folder in chrome://extensions with Developer mode on."

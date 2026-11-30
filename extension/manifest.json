@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Send to Phone",
+  "version": "1.0.0",
+  "description": "Select a phone number, right-click, and get a notification on your Android phone that opens the dialer.",
+  "permissions": ["contextMenus", "storage"],
+  "host_permissions": ["https://send-to-phone.afsalachu.workers.dev/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Send to Phone (click for settings)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_page": "options.html"
+}

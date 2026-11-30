@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Send to Phone - Settings</title>
+  <style>
+    body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 20px; color: #1f2937; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .sub { color: #6b7280; margin: 0 0 24px; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+    .card h2 { font-size: 15px; margin: 0 0 8px; }
+    ol { margin: 0; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+    .row { display: flex; gap: 8px; margin: 8px 0; }
+    input[type=text] { width: 180px; font: 22px ui-monospace, Menlo, monospace; letter-spacing: 4px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; text-align: center; }
+    button { font: inherit; padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; }
+    button:hover { background: #f3f4f6; }
+    button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    button.primary:hover { background: #1d4ed8; }
+    .msg { min-height: 20px; margin-top: 8px; font-size: 14px; }
+    .ok { color: #15803d; }
+    .bad { color: #b91c1c; }
+    .small { color: #6b7280; font-size: 13px; }
+    code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Send to Phone</h1>
+  <p class="sub">Select a number on any page, right-click, choose "Send to phone".</p>
+
+  <div class="card" id="linkCard">
+    <h2>Link your phone</h2>
+    <ol>
+      <li>Install the <b>Send to Phone</b> app on your Android phone and open it.</li>
+      <li>The app shows a 6-digit code. Type it here:</li>
+    </ol>
+    <div class="row">
+      <input type="text" id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
+      <button class="primary" id="link">Link phone</button>
+    </div>
+    <div class="msg" id="linkMsg"></div>
+  </div>
+
+  <div class="card hidden" id="linkedCard">
+    <h2>Your phone is linked &#10003;</h2>
+    <p class="small">Send a test: a notification should reach your phone within a few seconds. Tap it to see the app open.</p>
+    <button class="primary" id="test">Send test notification</button>
+    <div class="msg" id="testMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Using it</h2>
+    <ol>
+      <li>Select a phone number on any page.</li>
+      <li>Right-click, then choose <b>Send to phone</b>.</li>
+      <li>Tap the notification on your phone. The dialer opens. Tap Call.</li>
+    </ol>
+    <p class="small">The extension icon shows a green &#10003; after a send, a red <code>!</code> if no number was found in your selection, <code>LINK</code> if you need to link your phone again, and <code>ERR</code> if the send failed (check your internet).</p>
+  </div>
+
+  <div class="card hidden" id="unlinkCard">
+    <h2>Change phone or computer</h2>
+    <p class="small">To use a new phone, install the app on it and link again. To stop using this computer, unlink it here.</p>
+    <button id="unlink">Unlink this computer</button>
+  </div>
+
+  <script src="options.js" type="module"></script>
+</body>
+</html>
