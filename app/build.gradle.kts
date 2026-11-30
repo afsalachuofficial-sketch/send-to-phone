@@ -16,20 +16,26 @@ android {
         versionName = "1.0.0"
     }
 
-    // A fixed signing key so a new version installs over the old one.
+    // Release builds are signed with a private key that lives only in GitHub Actions secrets.
+    // The build stops if the key is missing, so an APK is never signed with a throwaway key.
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("stp-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        create("release") {
+            val keystorePath = System.getenv("STP_KEYSTORE_FILE")
+            val keystorePassword = System.getenv("STP_KEYSTORE_PASSWORD")
+            val alias = System.getenv("STP_KEY_ALIAS")
+            if (keystorePath != null && keystorePassword != null && alias != null) {
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
+                keyAlias = alias
+                keyPassword = keystorePassword
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -39,6 +45,14 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+}
+
+tasks.configureEach {
+    if (name == "validateSigningRelease") {
+        doFirst {
+            check(System.getenv("STP_KEYSTORE_FILE") != null) { "Signing key missing: set the STP_* secrets." }
+        }
     }
 }
 

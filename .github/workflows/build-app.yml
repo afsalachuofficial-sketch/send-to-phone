@@ -21,7 +21,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+      - name: Load the private signing key
+        env:
+          STP_KEYSTORE_B64: ${{ secrets.STP_KEYSTORE_B64 }}
+        run: |
+          test -n "$STP_KEYSTORE_B64" || { echo "Missing secret STP_KEYSTORE_B64"; exit 1; }
+          echo "$STP_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/stp-release.keystore"
+          echo "STP_KEYSTORE_FILE=$RUNNER_TEMP/stp-release.keystore" >> "$GITHUB_ENV"
       - name: Build APK
+        env:
+          STP_KEYSTORE_PASSWORD: ${{ secrets.STP_KEYSTORE_PASSWORD }}
+          STP_KEY_ALIAS: ${{ secrets.STP_KEY_ALIAS }}
         run: gradle :app:assembleRelease --no-daemon
       - name: Name the file
         run: cp app/build/outputs/apk/release/app-release.apk send-to-phone.apk
