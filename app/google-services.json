@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "101155414958",
+    "project_id": "send-to-phone-c72f6"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:101155414958:android:6440698b72b4f09a6c9e3f",
+        "android_client_info": {
+          "package_name": "io.github.afsalachuofficialsketch.sendtophone"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqgHvnw-nKW3Q-CRdrRPyot7gn59f8AbA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
