@@ -97,6 +97,22 @@ test("wrong guesses are blocked after 10 tries from one address", async () => {
   assert.equal(other.status, 404, "a different address is not blocked");
 });
 
+test("addresses inside one IPv6 /64 share the same wrong-guess limit", async () => {
+  const { env } = await setup();
+  for (let i = 0; i < 10; i++) await call(env, "/pair", { code: "000000" }, `2001:db8:1:2:${i}::1`);
+  const blocked = await call(env, "/pair", { code: "000000" }, "2001:db8:1:2:ffff:0:0:9");
+  assert.equal(blocked.status, 429);
+  const other = await call(env, "/pair", { code: "000000" }, "2001:db8:1:3::1");
+  assert.equal(other.status, 404, "a different /64 is not blocked");
+});
+
+test("a guesser rotating addresses hits the global cap, and a real pairing is paused", async () => {
+  const { env, reg } = await setup();
+  for (let i = 0; i < 100; i++) await call(env, "/pair", { code: "000000" }, `10.0.${Math.floor(i / 250)}.${i % 250}`);
+  const real = await call(env, "/pair", { code: reg.code }, "5.5.5.5");
+  assert.equal(real.status, 429);
+});
+
 test("send delivers a data message with 60s TTL and high priority", async () => {
   const { env, reg } = await setup();
   const { key } = await (await call(env, "/pair", { code: reg.code })).json();

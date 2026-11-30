@@ -14,6 +14,8 @@ const CODE_TTL_MS = 10 * 60 * 1000; // pairing code lives 10 minutes
 const MSG_TTL_SECONDS = 60; // FCM drops a message that cannot be delivered within 1 minute
 const MAX_NUMBERS = 3;
 const MAX_BODY_BYTES = 4096;
+const GLOBAL_PAIR_FAILS = 100; // wrong pairing codes allowed per 10 minutes, all addresses together
+const GLOBAL_PAIR_BUCKET = "pairfail:all";
 const NUMBER_RE = /^\+?[0-9]{7,15}$/;
 
 class HttpError extends Error {
@@ -48,7 +50,7 @@ async function route(request, env, ctx) {
   // Tidy old rate-limit rows now and then.
   if (Math.random() < 0.02) ctx.waitUntil(cleanup(env));
 
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ip = ipBucket(request.headers.get("CF-Connecting-IP"));
   const body = await readJson(request);
 
   switch (url.pathname) {
@@ -121,11 +123,19 @@ async function status(env, ip, body) {
 // Browser extension: swap the 6-digit code for a long private key.
 async function pair(env, ip, body) {
   const failBucket = `pairfail:${ip}`;
+  // Per address, and across everyone: stops a guesser who rotates addresses.
   if (!(await underLimit(env, failBucket, 600_000, 10, false))) throw new HttpError(429, "too_many_attempts");
+  if (!(await underLimit(env, GLOBAL_PAIR_BUCKET, 600_000, GLOBAL_PAIR_FAILS, false))) {
+    throw new HttpError(429, "too_many_attempts");
+  }
+  const fail = async () => {
+    await bump(env, failBucket, 600_000);
+    await bump(env, GLOBAL_PAIR_BUCKET, 600_000);
+  };
 
   const code = typeof body.code === "string" ? body.code.trim() : "";
   if (!/^\d{6}$/.test(code)) {
-    await bump(env, failBucket, 600_000);
+    await fail();
     throw new HttpError(400, "invalid_code");
   }
 
@@ -134,7 +144,7 @@ async function pair(env, ip, body) {
     .bind(code, now)
     .first();
   if (!device) {
-    await bump(env, failBucket, 600_000);
+    await fail();
     throw new HttpError(404, "invalid_or_expired_code");
   }
 
@@ -145,7 +155,7 @@ async function pair(env, ip, body) {
     .bind(device.id, code)
     .run();
   if (!used.meta || used.meta.changes !== 1) {
-    await bump(env, failBucket, 600_000);
+    await fail();
     throw new HttpError(404, "invalid_or_expired_code");
   }
 
@@ -280,6 +290,17 @@ async function getAccessToken(sa) {
 }
 
 // ---------- helpers ----------
+
+// One bucket per IPv4 address, or per IPv6 /64 (an attacker can rotate inside a /64 for free).
+function ipBucket(raw) {
+  if (!raw) return "unknown";
+  if (!raw.includes(":")) return raw;
+  let [head, tail] = raw.split("::");
+  const a = head ? head.split(":") : [];
+  const b = tail === undefined ? [] : tail ? tail.split(":") : [];
+  const groups = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return "v6:" + groups.slice(0, 4).map((g) => parseInt(g || "0", 16).toString(16)).join(":");
+}
 
 async function authDevice(env, ip, body) {
   const failBucket = `authfail:${ip}`;
